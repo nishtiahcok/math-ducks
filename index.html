@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Ducks</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #192445; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; height: 100dvh; overflow: hidden }
+    main { position: relative; width: 100vw; height: 100%; max-height: 78vw; }
+    footer { padding: 6px 12px; color: #e6edff; text-align: center; font: 14px/1.35 system-ui, sans-serif }
+    html[lang="ru"] footer [lang="en"], html[lang="en"] footer [lang="ru"] { display: none }
+    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    button { position: absolute; background: transparent; padding: 0; border: 0; cursor: pointer; }
+    button:focus-visible { outline: 3px dashed white; outline-offset: 4px }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  </style>
+</head>
+<body>
+<main>
+  <canvas aria-label="Math Ducks. Hit at least 6 of 10 ducks. Press Space to speak or type a number and press Enter."></canvas>
+  <div id="options">
+    <button id="en" aria-label="English"></button>
+    <button id="ru" aria-label="Русский"></button>
+    <button id="easy"></button>
+    <button id="normal"></button>
+    <button id="hard"></button>
+  </div>
+  <button id="play" aria-label="Start"></button>
+  <button id="sound" aria-label="Mute"></button>
+  <div class="sr" aria-live="polite">
+    <span id="progress"></span> <span id="problem"></span> <span id="notice"></span>
+    <span id="scoreLabel">Score</span> <span id="score">0</span>
+  </div>
+</main>
+<footer>
+  <span lang="en">Voice is optional. Your browser may send audio to a speech recognition service. To play without the microphone, type a number and press Enter.</span>
+  <span lang="ru">Браузер может отправлять звук сервису распознавания речи. Чтобы играть без микрофона, введите число и нажмите Enter.</span>
+</footer>
+<script src="game.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
