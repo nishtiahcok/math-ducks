@@ -46,7 +46,7 @@ const glyphs = {
   Y:'11110a04040404',Z:'1f01020408101f',0:'0e11111111110e',1:'040c040404040e',
   2:'0e11010204081f',3:'1e01010e01011e',4:'02060a121f0202',5:'1f101e0101110e',
   6:'0708101e11110e',7:'1f010204080808',8:'0e11110e11110e',9:'0e11110f01021c',
-  '+':'0004041f040400','−':'0000001f000000','-':'0000001f000000','=':'00001f001f0000',
+  '×':'00110a040a1100','+':'0004041f040400','−':'0000001f000000','-':'0000001f000000','=':'00001f001f0000',
   '?':'0e110102040004','!':'04040404040004','/':'01010204081010','.':'00000000000004',
   ' ':'00000000000000',':':'00040000000400'
 };
@@ -641,4 +641,31 @@ function finale(scene,t,age){
       for(const dir of [-1,1]) duck(mid+dir*88,110-14*bounce,t,-dir,1.07,'cool');
       break;
   }
+}
+
+// Arcade keys share one bevel and pressed state with the overlaid native buttons.
+function arcadeKey(el,x,y,w,h,face='#fff3c9') {
+  const down=el.matches(':active');
+  panel(x,y,w,h,ink,4);
+  panel(x+2,y+2,w-4,h-4,'#405283',3);
+  const top=y+(down?5:2);
+  panel(x+2,top,w-4,h-7,face,3);
+  box(x+5,top+1,w-10,1,white);
+  return top+Math.floor((h-7)/2);
+}
+function micIcon(x,y,c) {
+  panel(x-4,y-12,9,15,c,2);
+  box(x-8,y-4,2,7,c);box(x+7,y-4,2,7,c);
+  box(x-7,y+3,15,2,c);box(x-5,y+5,11,2,c);
+  box(x-1,y+7,3,4,c);box(x-6,y+11,13,2,c);
+}
+function keyboardIcon(x,y,c) {
+  panel(x-14,y-10,29,20,c,2);
+  for(let i=0;i<5;i++)for(let j=0;j<2;j++)box(x-11+i*5,y-7+j*5,3,3,white);
+  box(x-7,y+4,15,3,white);
+}
+function eraseIcon(x,y) {
+  for(let i=-8;i<=8;i++)box(x-12+Math.abs(i),y+i,23-Math.abs(i),1,ink);
+  line(x-2,y-4,x+5,y+3,white,2);
+  line(x+5,y-4,x-2,y+3,white,2);
 }

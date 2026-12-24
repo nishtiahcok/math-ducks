@@ -2,10 +2,10 @@
 // Local Web Audio effects. Sound is activated only by a user gesture.
 const sound = (() => {
   let ac, bus, musicBus, song, backing;
-  let muted=false, quiet=false;
+  let muted=false, quiet=false, paused=false;
   function volume() {
     if (!bus) return;
-    bus.gain.setTargetAtTime(muted ? 0 : quiet ? .035 : .45, ac.currentTime, .015);
+    bus.gain.setTargetAtTime(muted || paused ? 0 : quiet ? .035 : .45, ac.currentTime, .015);
     musicBus.gain.setTargetAtTime(quiet || document.hidden ? 0 : 1, ac.currentTime, .035);
   }
   function unlock() {
@@ -19,7 +19,7 @@ const sound = (() => {
       document.addEventListener('visibilitychange', volume);
       volume();
     }
-    if(ac.state==='suspended') ac.resume().catch(()=>{});
+    if(ac.state==='suspended' || ac.state==='interrupted') ac.resume().catch(()=>{});
   }
   // A soft eight-bar loop. Synthesize once at a fixed sample rate so looping
   // stays on the beat regardless of frame rate or timer throttling.
@@ -96,6 +96,7 @@ const sound = (() => {
     get muted(){return muted;},
     toggle(){ muted=!muted; volume(); if(!muted) tone(660,880,.13,.14); },
     quiet(value){ quiet=value; volume(); },
+    pause(value){ paused=value; volume(); if(!paused && ac) unlock(); },
     launch(){rustle(.25,1200,.65);rustle(.18,1700,.45,.15);tone(690,340,.16,.12,.02,'sawtooth');},
     hit(){
       rustle(.27,3200,.95);

@@ -4,17 +4,28 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Math Ducks</title>
   <link rel="icon" href="data:,">
   <style>
     * { box-sizing: border-box }
-    body { margin: 0; background: #192445; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; height: 100dvh; overflow: hidden }
-    main { position: relative; width: 100vw; height: 100%; max-height: 78vw; }
+    body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      overscroll-behavior: none; user-select: none; -webkit-user-select: none; background: #192445; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; height: 100vh; height: 100dvh; overflow: hidden }
+    main { position: relative; width: 100%; height: 100%; max-height: 78vw; touch-action: manipulation; }
     footer { padding: 6px 12px; color: #e6edff; text-align: center; font: 14px/1.35 system-ui, sans-serif }
     html[lang="ru"] footer [lang="en"], html[lang="en"] footer [lang="ru"] { display: none }
     canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-    button { position: absolute; background: transparent; padding: 0; border: 0; cursor: pointer; }
+    @media (max-height: 500px) { footer { font-size: 11px; padding: 3px 6px } }
+    body.playing footer { display: none }
+    #rotate { position: fixed; inset: 0; z-index: 3; background: #192445; color: #fffce9;
+      font: bold clamp(16px,5vw,36px) monospace; text-transform: uppercase; text-align:center }
+    #rotate:not([hidden]) { display:grid; place-content:center; gap:55px; justify-items:center }
+    #rotate::before { content:""; width:54px; height:98px; background:linear-gradient(#59cafa 60%,#91dc4a 60%);
+      border: 8px solid #fffce9; border-bottom-width:16px; box-shadow: 0 0 0 5px #446390;
+      animation: turn 2.4s steps(10) infinite }
+    @keyframes turn { 0%,15% {transform: rotate(0)} 55%,100% {transform: rotate(90deg)} }
+    @media (prefers-reduced-motion:reduce) { #rotate::before {animation:none;transform:rotate(90deg)} }
+    button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; position: absolute; background: transparent; padding: 0; border: 0; cursor: pointer; }
     button:focus-visible { outline: 3px dashed white; outline-offset: 4px }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   </style>
@@ -31,14 +42,24 @@
   </div>
   <button id="play" aria-label="Start"></button>
   <button id="sound" aria-label="Mute"></button>
+  <div id="inputs" hidden>
+    <button id="speak"></button>
+    <button id="togglePad" aria-controls="pad"></button>
+    <div id="pad" hidden></div>
+  </div>
+  <div id="warning" role="dialog" aria-modal="true" aria-labelledby="message" hidden>
+    <span id="message" class="sr"></span>
+    <button id="continueKeys"></button>
+  </div>
   <div class="sr" aria-live="polite">
     <span id="progress"></span> <span id="problem"></span> <span id="notice"></span>
     <span id="scoreLabel">Score</span> <span id="score">0</span>
   </div>
 </main>
+<div id="rotate" role="status" hidden></div>
 <footer>
-  <span lang="en">Voice is optional. Your browser may send audio to a speech recognition service. To play without the microphone, type a number and press Enter.</span>
-  <span lang="ru">Браузер может отправлять звук сервису распознавания речи. Чтобы играть без микрофона, введите число и нажмите Enter.</span>
+  <span lang="en">Voice is optional. Your browser may send audio to a speech recognition service. You can also use the keypad.</span>
+  <span lang="ru">Браузер может отправлять звук сервису распознавания речи. Можно играть с клавиатурой без микрофона.</span>
 </footer>
 <script src="game.js"></script>
 <script src="art.js"></script>

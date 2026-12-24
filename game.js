@@ -1,15 +1,31 @@
 'use strict';
 
-const numbers = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+// Match complete number phrases only. A partial match can turn a recognition
+// error into an incorrect answer, e.g. "twenty or thirty" becoming 20.
+const spokenNumbers=new Map([['нуль',0]]);
+function addLanguage(units,tens,hundred,withAnd=false){
+  const names=units.split(' ');
+  for(const ten of tens.split(' ')){
+    names.push(ten);
+    for(let n=1;n<10;n++)names.push(ten+' '+names[n]);
+  }
+  names.forEach((name,n)=>spokenNumbers.set(name,n));
+  spokenNumbers.set(hundred,100);
+  for(let n=1;n<=20;n++){
+    spokenNumbers.set(hundred+' '+names[n],100+n);
+    if(withAnd)spokenNumbers.set(hundred+' and '+names[n],100+n);
+  }
+}
+addLanguage('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen',
+  'twenty thirty forty fifty sixty seventy eighty ninety','one hundred',true);
+addLanguage('ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать',
+  'двадцать тридцать сорок пятьдесят шестьдесят семьдесят восемьдесят девяносто','сто');
 
-const russian = 'ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать двадцать'.split(' ');
-
-function numberFromSpeech(transcript) {
-  const word = transcript.trim().toLowerCase().replace(/[.,!?]+$/, '');
-  if (/^(?:[0-9]|1[0-9]|20)$/.test(word)) return Number(word);
-  if (word==='нуль') return 0;
-  const index = Math.max(numbers.indexOf(word), russian.indexOf(word));
-  return index < 0 ? null : index;
+function numberFromSpeech(transcript){
+  const word=transcript.trim().toLowerCase().replace(/[.,!?]+$/,'')
+    .replace(/([a-z])[-‐‑–]([a-z])/g,'$1 $2').replace(/\s+/g,' ');
+  if(/^(0|[1-9]\d{0,2})$/.test(word) && Number(word)<=120)return Number(word);
+  return spokenNumbers.get(word)??null;
 }
 
 function chooseScene(hits, previous, random=Math.random) {
@@ -19,23 +35,70 @@ function chooseScene(hits, previous, random=Math.random) {
   return scenes[Math.floor(random()*scenes.length)];
 }
 
-// Addition and its inverse use the same difficulty rule.
-function makeQuestions(level='easy') {
-  const pools = { '+': [], '−': [] };
-  for (let a=0; a<=20; a++) {
-    for (let b=0; a+b<=20; b++) {
-      const sum=a+b;
-      const difficulty=sum<=10 ? 'easy' : a<10 && b<10 ? 'hard' : 'normal';
-      if (difficulty!==level) continue;
-      if (level==='normal' && sum===20 && a!==10) continue;
-      pools['+'].push({a, b, op: '+', answer:sum});
-      pools['−'].push({a:sum, b, op: '−', answer:a});
+const pick=items=>items[Math.floor(Math.random()*items.length)];
+// Form a sum once, then reverse it for subtraction. This keeps both directions
+// in the same range and gives us a common identity for inverse questions.
+function sumPool(kind){
+  const pool=[];
+  const easy=kind==='easy';
+  const limit=easy?20:99;
+  for(let a=easy?2:11;a<=limit-2;a++){
+    for(let b=2;a+b<=limit;b++){
+      if(!easy){
+        if(a+b<=20 || (b>=10 && b%10!==0))continue;
+        if((a%10+b%10>=10)!==(kind==='bridge'))continue;
+      }
+      pool.push([a,b]);
     }
   }
-  const draw = pool => pool.splice(Math.floor(Math.random()*pool.length), 1)[0];
-  const questions = [];
-  for (let i=0; i<5; i++) questions.push(draw(pools['+']), draw(pools['−']));
-  return Array.from({length:10}, () => draw(questions));
+  return pool;
+}
+const smallSums=sumPool('easy');
+const plainSums=sumPool('normal');
+const bridgeSums=sumPool('bridge');
+
+function times(table,min,max){
+  return {op:'×',pool:Array.from({length:max-min+1},(_,i)=>[i+min,table])};
+}
+
+// Each slot is a pool of alternatives. Start with doubling or tens. On Hard
+// change just three of the ten slots and space the challenges apart.
+function schedule(level){
+  const easy=level==='easy', hard=level==='hard';
+  const double=easy?times(2,2,10):times(2,4,12);
+  const tens=easy?times(10,2,9):times(10,3,12);
+  const [first,second]=pick([[double,tens],[tens,double]]);
+  const [opA,opB]=pick([['+','−'],['−','+']]);
+  const pool=easy?smallSums:plainSums;
+  const a={op:opA,pool}, b={op:opB,pool};
+  if(easy)return [first,a,b,second,b,first,a,second,a,b];
+
+  const fours=times(4,3,9);
+  const threes=times(3,3,9);
+  const [early,late]=pick([[threes,fours],[fours,threes]]);
+  return [
+    first,a,times(8,2,6),
+    hard?{op:opB,pool:bridgeSums}:b,
+    early,
+    hard?times(8,7,9):fours,
+    b,
+    hard?{op:opA,pool:bridgeSums}:a,
+    late,second
+  ];
+}
+
+function makeQuestions(level='easy'){
+  const used=new Set();
+  const questions=[];
+  for(const {op,pool} of schedule(level)){
+    const key=(a,b)=>(op==='×'?'×':'+')+Math.min(a,b)+','+Math.max(a,b);
+    const result=(a,b)=>op==='×'?a*b:op==='+'?a+b:a;
+    const last=questions[questions.length-1]?.answer;
+    const [a,b]=pick(pool.filter(([x,y])=>!used.has(key(x,y)) && result(x,y)!==last));
+    used.add(key(a,b));
+    questions.push({a:op==='−'?a+b:a,b,op,answer:result(a,b)});
+  }
+  return questions;
 }
 
 class Round {
@@ -56,7 +119,7 @@ class Round {
     this.pausedAt = null;
   }
   timeLeft(now) { return Math.max(0, this.deadline - (this.pausedAt ?? now)); }
-  listen(now) {
+  pause(now) {
     if (this.phase !== 'flying' || !this.timeLeft(now) || this.pausedAt !== null) return false;
     this.pausedAt = now;
     return true;
